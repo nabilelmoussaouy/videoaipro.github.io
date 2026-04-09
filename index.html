@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoAI Pro — AI-Powered Video Editing</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #080808;
+    --white: #f5f0e8;
+    --accent: #e8ff00;
+    --accent2: #ff3c00;
+    --gray: #1a1a1a;
+    --muted: #555;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 40px; height: 40px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: all 0.15s ease;
+    opacity: 0.5;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 48px;
+    mix-blend-mode: difference;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.1em;
+    color: var(--white);
+  }
+  .logo span { color: var(--accent); }
+  nav ul { list-style: none; display: flex; gap: 40px; }
+  nav ul a {
+    color: var(--white);
+    text-decoration: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+  nav ul a:hover { opacity: 1; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 48px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 70% 40%, rgba(232,255,0,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 70%, rgba(255,60,0,0.06) 0%, transparent 60%);
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 80px 80px;
+  }
+
+  .hero-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 13vw, 14rem);
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.4s forwards;
+  }
+
+  h1 .outline {
+    -webkit-text-stroke: 1px var(--white);
+    color: transparent;
+  }
+  h1 .accent { color: var(--accent); }
+
+  .hero-sub {
+    margin-top: 40px;
+    max-width: 480px;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.6);
+    opacity: 0;
+    animation: fadeUp 0.9s 0.6s forwards;
+  }
+
+  .hero-cta {
+    margin-top: 48px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.8s forwards;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--black);
+    padding: 16px 36px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    display: inline-block;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 5px 5px 0 var(--accent2);
+  }
+
+  .btn-ghost {
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    opacity: 0.6;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.2s;
+  }
+  .btn-ghost:hover { opacity: 1; }
+  .btn-ghost::after { content: "→"; }
+
+  .scroll-line {
+    position: absolute;
+    right: 48px;
+    bottom: 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    writing-mode: vertical-rl;
+    opacity: 0.4;
+  }
+  .scroll-line::before {
+    content: '';
+    width: 1px;
+    height: 60px;
+    background: var(--white);
+    animation: scrollAnim 2s infinite;
+  }
+
+  /* MARQUEE */
+  .marquee-wrap {
+    border-top: 1px solid rgba(255,255,255,0.1);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    overflow: hidden;
+    padding: 20px 0;
+    background: var(--gray);
+  }
+  .marquee-track {
+    display: flex;
+    white-space: nowrap;
+    animation: marquee 18s linear infinite;
+  }
+  .marquee-item {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.15em;
+    padding: 0 40px;
+    opacity: 0.5;
+  }
+  .marquee-item.accent { color: var(--accent); opacity: 1; }
+
+  /* SERVICES */
+  .section { padding: 120px 48px; }
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 60px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .section-label::before {
+    content: '';
+    width: 40px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 6vw, 6rem);
+    line-height: 1;
+    margin-bottom: 80px;
+  }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .service-card {
+    background: var(--gray);
+    padding: 48px 36px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  .service-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0; height: 2px;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+  .service-card:hover::after { width: 100%; }
+  .service-card:hover { background: #222; }
+
+  .service-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 5rem;
+    color: rgba(255,255,255,0.04);
+    position: absolute;
+    top: 16px; right: 24px;
+    line-height: 1;
+  }
+
+  .service-icon {
+    font-size: 2rem;
+    margin-bottom: 24px;
+  }
+
+  .service-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 16px;
+  }
+
+  .service-desc {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.55);
+  }
+
+  .service-price {
+    margin-top: 28px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+
+  /* PROCESS */
+  .process-section { background: var(--gray); }
+  .process-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin-top: 60px;
+  }
+  .step {
+    padding: 48px 36px;
+    border-right: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+  }
+  .step:last-child { border-right: none; }
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 20px;
+  }
+  .step-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 12px;
+  }
+  .step-desc {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.5);
+  }
+
+  /* PORTFOLIO */
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 3px;
+    margin-top: 60px;
+  }
+  .portfolio-item {
+    aspect-ratio: 16/9;
+    background: var(--gray);
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .portfolio-item:first-child { grid-column: span 2; aspect-ratio: 21/9; }
+  .portfolio-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8,8,8,0.7);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 32px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .portfolio-item:hover .portfolio-overlay { opacity: 1; }
+  .portfolio-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    opacity: 0.15;
+    transition: transform 0.6s ease;
+  }
+  .portfolio-item:hover .portfolio-bg { transform: scale(1.08); }
+  .portfolio-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .portfolio-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* TESTIMONIALS */
+  .testimonials-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 60px;
+  }
+  .testimonial {
+    background: var(--gray);
+    padding: 40px 32px;
+    position: relative;
+  }
+  .testimonial::before {
+    content: '"';
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 6rem;
+    color: var(--accent);
+    opacity: 0.2;
+    position: absolute;
+    top: 0; left: 24px;
+    line-height: 1;
+  }
+  .testimonial-text {
+    font-size: 0.92rem;
+    line-height: 1.8;
+    color: rgba(245,240,232,0.7);
+    margin-bottom: 28px;
+    margin-top: 40px;
+  }
+  .testimonial-author {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .testimonial-role {
+    font-size: 0.78rem;
+    color: rgba(245,240,232,0.4);
+    margin-top: 4px;
+  }
+
+  /* CONTACT */
+  .contact-section {
+    background: var(--accent);
+    color: var(--black);
+    padding: 120px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+  .contact-section h2 { color: var(--black); margin-bottom: 20px; }
+  .contact-section p {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: rgba(8,8,8,0.6);
+    margin-bottom: 40px;
+  }
+  .contact-form { display: flex; flex-direction: column; gap: 16px; }
+  .contact-form input,
+  .contact-form textarea,
+  .contact-form select {
+    background: rgba(8,8,8,0.08);
+    border: 1px solid rgba(8,8,8,0.15);
+    padding: 14px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    color: var(--black);
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+  }
+  .contact-form input::placeholder,
+  .contact-form textarea::placeholder {
+    color: rgba(8,8,8,0.4);
+  }
+  .contact-form input:focus,
+  .contact-form textarea:focus { border-color: var(--black); }
+  .contact-form textarea { height: 120px; }
+  .btn-dark {
+    background: var(--black);
+    color: var(--accent);
+    padding: 16px 36px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: none;
+    cursor: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    align-self: flex-start;
+  }
+  .btn-dark:hover {
+    transform: translate(-3px,-3px);
+    box-shadow: 5px 5px 0 rgba(8,8,8,0.3);
+  }
+
+  .contact-info { display: flex; flex-direction: column; gap: 32px; }
+  .contact-info-item { border-bottom: 1px solid rgba(8,8,8,0.15); padding-bottom: 24px; }
+  .contact-info-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(8,8,8,0.5);
+    margin-bottom: 8px;
+  }
+  .contact-info-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--black);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding: 40px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  footer p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    opacity: 0.3;
+    text-transform: uppercase;
+  }
+  .social-links { display: flex; gap: 24px; }
+  .social-links a {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--white);
+    text-decoration: none;
+    opacity: 0.3;
+    transition: opacity 0.2s;
+  }
+  .social-links a:hover { opacity: 1; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes scrollAnim {
+    0%, 100% { opacity: 0.4; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.3); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 20px 24px; }
+    nav ul { display: none; }
+    .hero { padding: 0 24px 60px; }
+    .section { padding: 80px 24px; }
+    .services-grid { grid-template-columns: 1fr; }
+    .process-steps { grid-template-columns: 1fr 1fr; }
+    .portfolio-grid { grid-template-columns: 1fr; }
+    .portfolio-item:first-child { grid-column: span 1; aspect-ratio: 16/9; }
+    .testimonials-grid { grid-template-columns: 1fr; }
+    .contact-section { grid-template-columns: 1fr; padding: 80px 24px; gap: 48px; }
+    footer { flex-direction: column; gap: 20px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Video<span>AI</span> Pro</div>
+  <ul>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-tag">✦ AI-Powered Video Editing</div>
+  <h1>
+    <span class="outline">NEXT</span><br>
+    <span class="accent">LEVEL</span><br>
+    EDITS
+  </h1>
+  <p class="hero-sub">Transforming raw footage into cinematic masterpieces using the power of artificial intelligence. Fast, affordable, stunning.</p>
+  <div class="hero-cta">
+    <a href="#contact" class="btn-primary">Start a Project</a>
+    <a href="#work" class="btn-ghost">View Work</a>
+  </div>
+  <div class="scroll-line">Scroll</div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span class="marquee-item">AI VIDEO EDITING</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">AUTO SUBTITLES</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">COLOR GRADING</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">REELS & SHORTS</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">MOTION GRAPHICS</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">AI VIDEO EDITING</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">AUTO SUBTITLES</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">COLOR GRADING</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">REELS & SHORTS</span>
+    <span class="marquee-item accent">✦</span>
+    <span class="marquee-item">MOTION GRAPHICS</span>
+    <span class="marquee-item accent">✦</span>
+  </div>
+</div>
+
+<!-- SERVICES -->
+<section class="section" id="services">
+  <div class="section-label">What I Offer</div>
+  <h2 class="reveal">SERVICES</h2>
+  <div class="services-grid">
+    <div class="service-card reveal">
+      <div class="service-num">01</div>
+      <div class="service-icon">🎬</div>
+      <div class="service-title">AI Video Editing</div>
+      <p class="service-desc">Full editing with AI-powered cuts, pacing, and transitions. From raw footage to polished final video in record time.</p>
+      <div class="service-price">Starting at $30</div>
+    </div>
+    <div class="service-card reveal">
+      <div class="service-num">02</div>
+      <div class="service-icon">📱</div>
+      <div class="service-title">Reels & Shorts</div>
+      <p class="service-desc">Vertical short-form content optimized for Instagram, TikTok, and YouTube Shorts with AI-generated captions and effects.</p>
+      <div class="service-price">Starting at $15</div>
+    </div>
+    <div class="service-card reveal">
+      <div class="service-num">03</div>
+      <div class="service-icon">🎨</div>
+      <div class="service-title">Color Grading</div>
+      <p class="service-desc">AI-enhanced cinematic color grading that gives your footage a professional, consistent look across every frame.</p>
+      <div class="service-price">Starting at $20</div>
+    </div>
+    <div class="service-card reveal">
+      <div class="service-num">04</div>
+      <div class="service-icon">💬</div>
+      <div class="service-title">Auto Subtitles</div>
+      <p class="service-desc">AI transcription and animated subtitle generation with precise timing, custom fonts, and multilingual support.</p>
+      <div class="service-price">Starting at $10</div>
+    </div>
+    <div class="service-card reveal">
+      <div class="service-num">05</div>
+      <div class="service-icon">✨</div>
+      <div class="service-title">Motion Graphics</div>
+      <p class="service-desc">Dynamic intros, outros, and animated text overlays generated with AI tools for a premium production feel.</p>
+      <div class="service-price">Starting at $25</div>
+    </div>
+    <div class="service-card reveal">
+      <div class="service-num">06</div>
+      <div class="service-icon">🔊</div>
+      <div class="service-title">Audio Enhancement</div>
+      <p class="service-desc">AI noise removal, voice clarity boost, background music sync, and sound design for a broadcast-ready audio mix.</p>
+      <div class="service-price">Starting at $12</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section class="section process-section" id="process">
+  <div class="section-label">How It Works</div>
+  <h2 class="reveal">MY PROCESS</h2>
+  <div class="process-steps">
+    <div class="step reveal">
+      <div class="step-num">01</div>
+      <div class="step-title">Send Your Footage</div>
+      <p class="step-desc">Upload your raw video files via Google Drive or WeTransfer. Tell me what you need and your deadline.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">02</div>
+      <div class="step-title">AI Processing</div>
+      <p class="step-desc">I use cutting-edge AI tools to edit, color grade, add subtitles and effects — all with precision and speed.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">03</div>
+      <div class="step-title">Review & Revisions</div>
+      <p class="step-desc">You receive a draft within 24–48 hours. Two rounds of free revisions included in every package.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">04</div>
+      <div class="step-title">Delivery</div>
+      <p class="step-desc">Final video delivered in your preferred format — MP4, MOV, or optimized directly for your target platform.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section class="section" id="work">
+  <div class="section-label">Recent Work</div>
+  <h2 class="reveal">PORTFOLIO</h2>
+  <div class="portfolio-grid">
+    <div class="portfolio-item reveal">
+      <div class="portfolio-bg">🎬</div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Brand Campaign</div>
+        <div class="portfolio-name">Cinematic Brand Film — Fashion Label</div>
+      </div>
+    </div>
+    <div class="portfolio-item reveal">
+      <div class="portfolio-bg">📱</div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Social Media</div>
+        <div class="portfolio-name">30-Day Reel Package</div>
+      </div>
+    </div>
+    <div class="portfolio-item reveal">
+      <div class="portfolio-bg">🎵</div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Music Video</div>
+        <div class="portfolio-name">AI-Enhanced Music Visualizer</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section" style="background: var(--gray);">
+  <div class="section-label">Client Reviews</div>
+  <h2 class="reveal">TESTIMONIALS</h2>
+  <div class="testimonials-grid">
+    <div class="testimonial reveal">
+      <p class="testimonial-text">Delivered my reel in under 24 hours and it looked absolutely professional. The AI subtitles were perfect — saved me days of work.</p>
+      <div class="testimonial-author">Sarah K.</div>
+      <div class="testimonial-role">Content Creator, Dubai</div>
+    </div>
+    <div class="testimonial reveal">
+      <p class="testimonial-text">Best investment for my brand. The color grading completely transformed my footage. Clients keep asking who edited my videos!</p>
+      <div class="testimonial-author">Marcus T.</div>
+      <div class="testimonial-role">Fitness Coach, UK</div>
+    </div>
+    <div class="testimonial reveal">
+      <p class="testimonial-text">Fast, affordable, and incredibly talented. I've tried many editors but nothing beats the quality-to-price ratio here. 10/10.</p>
+      <div class="testimonial-author">Amira L.</div>
+      <div class="testimonial-role">E-commerce Brand, France</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact-section" id="contact">
+  <div>
+    <h2>LET'S<br>WORK<br>TOGETHER</h2>
+    <p>Have a project in mind? Fill out the form and I'll get back to you within a few hours.</p>
+    <div class="contact-info">
+      <div class="contact-info-item">
+        <div class="contact-info-label">Response Time</div>
+        <div class="contact-info-value">Under 4 Hours</div>
+      </div>
+      <div class="contact-info-item">
+        <div class="contact-info-label">Delivery Time</div>
+        <div class="contact-info-value">24–48 Hours</div>
+      </div>
+      <div class="contact-info-item">
+        <div class="contact-info-label">Revisions</div>
+        <div class="contact-info-value">2 Free Rounds</div>
+      </div>
+    </div>
+  </div>
+  <div class="contact-form">
+    <input type="text" placeholder="Your Name">
+    <input type="email" placeholder="Email Address">
+    <select>
+      <option value="" disabled selected>Select a Service</option>
+      <option>AI Video Editing</option>
+      <option>Reels & Shorts</option>
+      <option>Color Grading</option>
+      <option>Auto Subtitles</option>
+      <option>Motion Graphics</option>
+      <option>Audio Enhancement</option>
+    </select>
+    <textarea placeholder="Tell me about your project..."></textarea>
+    <button class="btn-dark" onclick="alert('Message sent! I\'ll be in touch shortly.')">Send Message →</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo">Video<span style="color:var(--accent)">AI</span> Pro</div>
+  <p>© 2026 VideoAI Pro. All rights reserved.</p>
+  <div class="social-links">
+    <a href="#">Instagram</a>
+    <a href="#">TikTok</a>
+    <a href="#">Fiverr</a>
+  </div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px';
+    cursor.style.top = my + 'px';
+  });
+
+  (function animRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx + 'px';
+    ring.style.top = ry + 'px';
+    requestAnimationFrame(animRing);
+  })();
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
